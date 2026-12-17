@@ -1,0 +1,42 @@
+{
+  "counts": {
+    "val_input": 200,
+    "val_kept": 200,
+    "val_boxes": 2961,
+    "train_input": 800,
+    "train_kept": 800,
+    "train_boxes": 11902
+  },
+  "events": [
+    [
+      "train/ultralytics-ppe-nov2026-166.jpg",
+      "revisar geometria; preservada",
+      "no_helmet",
+      8
+    ],
+    [
+      "train/source-4e950f5884ceede2ad9753aaa490ecae.jpg",
+      "revisar geometria; preservada",
+      "goggles",
+      18
+    ],
+    [
+      "train/source-4e950f5884ceede2ad9753aaa490ecae.jpg",
+      "revisar geometria; preservada",
+      "goggles",
+      19
+    ],
+    [
+      "train/source-4e950f5884ceede2ad9753aaa490ecae.jpg",
+      "revisar geometria; preservada",
+      "goggles",
+      20
+    ],
+    [
+      "train/source-7eb7f8d994b3ef69af27c13f5d41039e.jpg",
+      "revisar geometria; preservada",
+      "goggles",
+      22
+    ]
+  ]
+}

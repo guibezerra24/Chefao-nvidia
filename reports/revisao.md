@@ -1,0 +1,3 @@
+# Revisão dos outliers geométricos
+
+Foram sinalizadas cinco caixas em três imagens de treino. A caixa de `no_helmet` abrange a parte superior da cabeça descoberta. As quatro caixas de `goggles` são pequenas (18–27 pixels de largura) e aparecem em vistas laterais ou com o rosto inclinado. Na imagem `source-7eb7f8d994b3ef69af27c13f5d41039e.jpg`, a caixa aparenta estar deslocada para baixo em relação aos olhos. Essa anotação merece conferência antes de um novo treino. Todas foram preservadas nesta versão para evitar mudar a classe ou a posição com base apenas na estatística ou em um recorte ambíguo.
