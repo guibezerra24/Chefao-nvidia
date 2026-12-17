@@ -2,6 +2,12 @@
 
 O detector YOLO11n localiza capacete, luvas, colete, botas, óculos, pessoa e empilhadeira. Cinco classes adicionais descrevem regiões visíveis sem o EPI correspondente. Cada detecção tem uma caixa em pixels e uma confiança. Uma região fora do campo de visão da Logitech tem status desconhecido.
 
+## Resultado na Orin
+
+Após dez épocas, o checkpoint foi recarregado e avaliado nas 200 imagens de validação (2.961 caixas). A precisão média foi 78,6%, o recall médio 59,0%, o mAP50 65,5% e o mAP50–95 44,3%. A classe `no_goggle` teve recall de 1,2% e AP50 de 6,4% em 82 anotações. O detector perde a maioria das ocorrências de olhos visíveis sem proteção. As métricas por classe estão em [validation.json](reports/validation.json).
+
+O programa de inferência processou na GPU um vídeo de três quadros construído a partir de imagens da validação (8, 8 e 19 detecções com confiança mínima de 0,25). A verificação com a Logitech física na Jetson do Go1 continua pendente. A preparação preservou as 1.000 imagens e 14.863 caixas. Cinco caixas foram sinalizadas e inspecionadas. [Revisão dos outliers](reports/revisao.md)
+
 ## Executar na Orin
 
 Na Orin usada no desenvolvimento, ative o ambiente com `source ~/v2_jetson_orin/.venv/bin/activate`. Em outra Jetson, prepare PyTorch e torchvision com CUDA para o JetPack instalado, depois instale as dependências no mesmo ambiente. Execute os comandos na raiz do repositório.
@@ -34,7 +40,10 @@ wget -O data/construction-ppe.zip https://github.com/ultralytics/assets/releases
 echo 'e5817aa9c73f33e525d76ca6bc6af4e4eac9dcea9bcfef1cfd1a71c09fbc1232  data/construction-ppe.zip' | sha256sum -c -
 unzip -q data/construction-ppe.zip -d data
 python prepare.py data/construction-ppe data/clean
-python train.py --data "$PWD/data/clean/data.yaml"
+wget -O data/yolo11n.pt https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt
+echo '0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1  data/yolo11n.pt' | sha256sum -c -
+python train.py --data "$PWD/data/clean/data.yaml" --weights data/yolo11n.pt
+python evaluate.py --data "$PWD/data/clean/data.yaml"
 ```
 
 A preparação cria uma cópia e exige uma pasta de saída nova. Ela confere a decodificação da imagem, a classe, o tamanho da caixa e seus limites normalizados. Exclui amostras inválidas ou imagens de pixels idênticos, com prioridade para validação, e remove anotações idênticas dentro da imagem. Por classe, calcula no treino os quartis do logaritmo da área relativa e da razão largura/altura. Caixas além de três intervalos interquartis são mantidas e registradas para revisão com o nome da imagem e a linha da anotação preparada. O relatório está em `reports/audit.json`.
