@@ -32,6 +32,18 @@ python detect.py --source 'rtsp://HOST:PORTA/CAMINHO' --frames 30
 
 Escolha o nó de captura da Logitech identificado na placa. Um caminho estável em `/dev/v4l/by-id/` também é aceito. Para a etapa embarcada, copie o projeto e o checkpoint para a primeira Jetson, confirme o modelo da placa, a versão do JetPack e a compatibilidade do ambiente Python com a GPU local. Só então execute o teste de 30 quadros ali. Avalie ângulos baixos, movimento do robô, distâncias e oclusões em filmagens independentes antes de usar os resultados em campo.
 
+### Acompanhar a câmera pela tela da Orin
+
+Com o projeto instalado em `~/Chefao-nvidia` na Jetson da Logitech, execute na Orin o comando abaixo. Substitua `USUARIO@IP` pelo acesso SSH da placa, `.venv/bin/python` pelo Python com Ultralytics instalado nela e `/dev/video0` pelo nó de captura da Logitech.
+
+```bash
+set -o pipefail
+ssh -T USUARIO@IP 'cd ~/Chefao-nvidia && .venv/bin/python detect.py --source /dev/video0 --mjpeg' |
+  gst-launch-1.0 -q fdsrc fd=0 ! jpegparse ! jpegdec ! videoconvert ! autovideosink sync=false
+```
+
+A inferência e a sobreposição das caixas rodam na Jetson do robô. O SSH transporta os quadros JPEG para a janela da Orin. Encerre com Ctrl+C no terminal da Orin.
+
 ## Reproduzir a preparação e o treino
 
 ```bash

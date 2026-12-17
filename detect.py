@@ -1,25 +1,34 @@
 """Detecta EPI em imagem, vídeo, câmera V4L2 ou transmissão RTSP."""
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 import cv2
-from ultralytics import YOLO
 
 
-def run(args):
+def run(args, stream=None):
+    from ultralytics import YOLO
+
     model = YOLO(args.weights)
 
     def detect(frame):
         result = model.predict(frame, imgsz=args.imgsz, conf=args.conf,
                                device=args.device, verbose=False)[0]
+        detect.index += 1
+        if stream is not None:
+            ok, jpeg = cv2.imencode(".jpg", result.plot(), [cv2.IMWRITE_JPEG_QUALITY, 80])
+            if not ok:
+                raise RuntimeError("Falha ao codificar quadro")
+            stream.write(jpeg.tobytes())
+            stream.flush()
+            return True
         boxes = result.boxes.cpu()
         objects = [{"classe": result.names[int(cls)], "confianca": round(float(conf), 4),
                     "xyxy": [round(float(v), 1) for v in xyxy]}
                    for cls, conf, xyxy in zip(boxes.cls, boxes.conf, boxes.xyxy)]
-        print(json.dumps({"frame": detect.index, "deteccoes": objects}), flush=True)
-        detect.index += 1
+        print(json.dumps({"frame": detect.index - 1, "deteccoes": objects}), flush=True)
         if args.show:
             cv2.imshow("EPI", result.plot())
             return cv2.waitKey(1) & 0xff != ord("q")
@@ -61,6 +70,18 @@ if __name__ == "__main__":
     p.add_argument("--device", default="0", help="0 para GPU, cpu para CPU")
     p.add_argument("--imgsz", type=int, default=512)
     p.add_argument("--conf", type=float, default=0.25)
-    p.add_argument("--show", action="store_true")
+    display = p.add_mutually_exclusive_group()
+    display.add_argument("--show", action="store_true")
+    display.add_argument("--mjpeg", action="store_true", help="Envia quadros JPEG anotados pela saída padrão")
     p.add_argument("--frames", type=int, default=0, help="0 processa até o fim")
-    run(p.parse_args())
+    args = p.parse_args()
+    if args.mjpeg:
+        # Reservar o descritor original para vídeo e separar mensagens de bibliotecas.
+        with os.fdopen(os.dup(sys.stdout.fileno()), "wb") as stream:
+            os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+            try:
+                run(args, stream)
+            except BrokenPipeError:
+                pass
+    else:
+        run(args)
